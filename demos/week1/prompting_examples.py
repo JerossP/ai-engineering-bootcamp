@@ -15,8 +15,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # the demos/ fo
 from offline import get_client, reply, text  # noqa: E402
 
 MODEL = os.environ.get("DEMO_MODEL", "claude-opus-5-5")
-TICKET = ("Hi team, since Tuesday's update our nightly export to the finance sheet fails with 'timeout after 30s'. "
-          "Finance needs the file by 8am for payroll. We tried twice. Please help asap.")
+TICKET = (
+    "Since this morning's UAT build, the crew roster page shows a blank screen "
+    "for QA testers. The same roster is available in a CSV exported this morning. "
+    "QA needs to finish release sign-off by 3 pm."
+)
 SCHEMA = {
     "type": "object",
     "properties": {
@@ -45,17 +48,20 @@ PASSES = [  # (label, create() arguments)
     ("5 Structured output (JSON schema)", dict(system=SYSTEM, messages=[{"role": "user", "content": STRONG}],
         output_config={"format": {"type": "json_schema", "schema": SCHEMA}})),
 ]
-CANNED = [  # offline only, in pass order
-    "This ticket is about an export problem. The user is having trouble and wants help soon. It seems important and "
-    "there are a few details about timing. Let me know if you need more information about what they said.",
-    "The nightly export to the finance sheet has failed with 'timeout after 30s' since Tuesday's update, twice so far. "
-    "Finance needs the file by 8am for payroll.",
-    "The nightly finance export has timed out ('timeout after 30s') since Tuesday's update and was retried twice. "
-    "The 8am payroll deadline is at risk. Cause not known.",
-    "P1. The failing export blocks payroll, which is due at 8am.",
-    json.dumps({"summary": "Nightly finance export times out after Tuesday's update; payroll file due 8am.",
-                "priority": "P1", "next_action": "Check export job logs and the 30s timeout setting since Tuesday's release.",
-                "needs_human": True}),
+CANNED = [  # illustrative replies for the UAT ticket in pass order
+    "The recruiting team is having trouble exporting a file and needs help.",
+    "Since Wednesday's UAT build, applicant list exports return blank files, including on a retry. "
+    "Recruiting needs the list by 3 pm for interview scheduling and can copy the records manually.",
+    "Applicant list exports have returned blank files since Wednesday's UAT build, including on a retry. "
+    "Recruiting can copy records manually to meet the 3 pm deadline. The cause is unknown.",
+    "P2. The export slows recruiting, but staff can copy the records manually.",
+    json.dumps({
+        "summary": "Applicant list exports return blank files in Wednesday's UAT build. "
+                   "Recruiting needs the list by 3 pm and can copy records manually.",
+        "priority": "P2",
+        "next_action": "Reproduce the export in UAT and capture the export job ID for investigation.",
+        "needs_human": True,
+    }),
 ]
 client = get_client(lambda kw, n: reply(text(CANNED[n - 1])))
 

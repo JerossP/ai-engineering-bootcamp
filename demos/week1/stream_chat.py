@@ -27,8 +27,9 @@ SUMMARY_SCHEMA = {
         "topic": {"type": "string"},
         "key_points": {"type": "array", "items": {"type": "string"}},
         "open_questions": {"type": "array", "items": {"type": "string"}},
+        "next_step": {"type": "string", "description": "One concrete action to try next."},
     },
-    "required": ["topic", "key_points", "open_questions"],
+    "required": ["topic", "key_points", "open_questions", "next_step"],
     "additionalProperties": False,
 }
 # What --script feeds in: memory (turn 3), cost (/tokens), a cut-off reply (/short), a structured summary.
@@ -61,6 +62,7 @@ def responder(kw, call_no):
                            "The API is stateless: the whole history is sent every turn",
                            f"The user asked {len(asked)} questions so far"],
             "open_questions": ["How do I choose max_tokens for long answers?"],
+            "next_step": "Try /short and compare its stop reason with a normal turn.",
         }
         return reply(text(json.dumps(data)))
     low = last.lower()
@@ -98,7 +100,7 @@ def ask(user_text, max_tokens=2048):
         for chunk in stream.text_stream:
             print(chunk, end="", flush=True)
         final = stream.get_final_message()
-    history.append({"role": "assistant", "content": final.content})
+    history.append({"role": "assistant", "content": final.content}) 
     if final.stop_reason == "max_tokens":
         print("\n[cut off at max_tokens: raise max_tokens or ask for less]")
     print(f"\n[stop_reason={final.stop_reason}  in={final.usage.input_tokens}  out={final.usage.output_tokens}]")
